@@ -11,6 +11,7 @@ import {
 import StatCard from "@/components/StatCard";
 import TicketsPerDayChart from "@/components/TicketsPerDayChart";
 import ErrorMessage from "@/components/ErrorMessage";
+import { WorkSplitBar, WorkSplitHeadline } from "@/components/WorkSplit";
 import { formatDuration } from "@/lib/format-duration";
 
 interface StatsResponse {
@@ -70,30 +71,32 @@ export default function DashboardPage() {
   ];
 
   return (
-    <section className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          How much support work is arriving, and how much of it the AI is
-          handling.
-        </p>
-      </div>
-
+    <section className="mx-auto w-full max-w-6xl space-y-8">
       {isError ? (
-        <ErrorMessage>Unable to load dashboard statistics.</ErrorMessage>
+        <>
+          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+          <ErrorMessage>Unable to load dashboard statistics.</ErrorMessage>
+        </>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {tiles.map((tile) => (
-              <StatCard
-                key={tile.label}
-                label={tile.label}
-                value={tile.value}
-                hint={tile.hint}
-                isPending={isPending}
-              />
-            ))}
+          <div className="space-y-6">
+            <WorkSplitHeadline stats={stats} isPending={isPending} />
+            <WorkSplitBar stats={stats} isPending={isPending} />
           </div>
+
+          <Card className="py-0">
+            <div className="grid divide-y sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-5 xl:divide-x">
+              {tiles.map((tile) => (
+                <StatCard
+                  key={tile.label}
+                  label={tile.label}
+                  value={tile.value}
+                  hint={tile.hint}
+                  isPending={isPending}
+                />
+              ))}
+            </div>
+          </Card>
 
           <Card>
             <CardHeader>

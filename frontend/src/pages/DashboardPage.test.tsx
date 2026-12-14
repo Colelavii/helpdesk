@@ -116,3 +116,48 @@ describe("DashboardPage", () => {
     expect(screen.queryByText("Total tickets")).not.toBeInTheDocument();
   });
 });
+
+describe("DashboardPage work split", () => {
+  // Agents' share is derived (concluded minus AI), so it's the figure most
+  // likely to drift if the stats contract changes.
+  it("leads with the split as a sentence", async () => {
+    mockGet().mockResolvedValue(payload(sampleStats));
+
+    renderWithClient(<DashboardPage />);
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "The AI has answered 61 tickets. Agents have answered 27.",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("34 tickets waiting on an agent."),
+    ).toBeInTheDocument();
+  });
+
+  it("describes the bar for screen readers", async () => {
+    mockGet().mockResolvedValue(payload(sampleStats));
+
+    renderWithClient(<DashboardPage />);
+
+    expect(
+      await screen.findByRole("img", {
+        name: "61 answered by AI, 27 answered by agents, 34 waiting on an agent",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("says so when no tickets have arrived", async () => {
+    mockGet().mockResolvedValue(payload(emptyStats));
+
+    renderWithClient(<DashboardPage />);
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "No tickets have arrived yet.",
+      }),
+    ).toBeInTheDocument();
+  });
+});

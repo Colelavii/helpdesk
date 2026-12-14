@@ -66,7 +66,8 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted px-4">
-      <Card className="w-full max-w-sm">
+      <Card className="w-full max-w-sm overflow-hidden pt-0">
+        <div aria-hidden className="airmail-stripe h-2" />
         <CardHeader>
           <CardTitle>Sign in</CardTitle>
           <CardDescription>Helpdesk staff access</CardDescription>

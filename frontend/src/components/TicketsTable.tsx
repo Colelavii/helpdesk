@@ -36,6 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TextLink } from "@/components/ui/link";
+import Postmark from "@/components/Postmark";
 import { cn } from "@/lib/utils";
 import {
   TicketStatus,
@@ -50,16 +51,11 @@ export interface TicketFilters {
   search?: string;
 }
 
-const dateFormatter = new Intl.DateTimeFormat(undefined, {
-  year: "numeric",
-  month: "short",
-  day: "numeric",
-});
-
 const SKELETON_ROWS = 5;
 
 // Status badge styling — distinct semantic colour per state. Exported so the
-// ticket detail page renders the status identically.
+// ticket detail page renders the status identically. `open` is the only one in
+// postmark red: it is the one state that is waiting on a person.
 export const statusVariant: Record<
   TicketStatus,
   React.ComponentProps<typeof Badge>["variant"]
@@ -69,32 +65,53 @@ export const statusVariant: Record<
   // explicitly — muted, because neither is an agent's to act on.
   new: "outline",
   processing: "ghost",
-  open: "default",
+  open: "destructive",
   resolved: "secondary",
   closed: "outline",
 };
 
 // Column ids match `ticketSortFields` in @helpdesk/core so a header's id is
-// exactly the `sort` param the server orders by.
+// exactly the `sort` param the server orders by. Received leads, as the
+// postmark on an envelope does.
 const columns: ColumnDef<Ticket>[] = [
   {
-    id: "subject",
-    accessorKey: "subject",
-    header: "Subject",
+    id: "createdAt",
+    accessorKey: "createdAt",
+    header: "Received",
+    size: 96,
     cell: ({ row }) => (
-      <TextLink to={`/tickets/${row.original.id}`} className="font-medium">
-        {row.original.subject}
-      </TextLink>
+      <Postmark
+        date={row.original.createdAt}
+        urgent={row.original.status === TicketStatus.open}
+      />
     ),
   },
   {
     id: "requesterName",
     header: "Requester",
     cell: ({ row }) => (
-      <span className="text-muted-foreground">
-        {row.original.requesterName}{" "}
-        <span className="text-xs">&lt;{row.original.requesterEmail}&gt;</span>
+      <span className="flex flex-col">
+        <span className="font-semibold">{row.original.requesterName}</span>
+        <span className="text-muted-foreground text-xs">
+          {row.original.requesterEmail}
+        </span>
       </span>
+    ),
+  },
+  {
+    id: "subject",
+    accessorKey: "subject",
+    header: "Subject",
+    cell: ({ row }) => (
+      // The link stretches over its whole row (the row is `relative`), so a
+      // click anywhere opens the ticket while the row stays one link for
+      // keyboards and screen readers, and open-in-new-tab still works.
+      <TextLink
+        to={`/tickets/${row.original.id}`}
+        className="font-medium after:absolute after:inset-0 focus-visible:outline-none"
+      >
+        {row.original.subject}
+      </TextLink>
     ),
   },
   {
@@ -114,16 +131,6 @@ const columns: ColumnDef<Ticket>[] = [
     cell: ({ row }) => (
       <span className="capitalize text-muted-foreground">
         {row.original.category ?? "—"}
-      </span>
-    ),
-  },
-  {
-    id: "createdAt",
-    accessorKey: "createdAt",
-    header: "Received",
-    cell: ({ row }) => (
-      <span className="text-muted-foreground">
-        {dateFormatter.format(new Date(row.original.createdAt))}
       </span>
     ),
   },
@@ -279,7 +286,11 @@ export default function TicketsTable({
                       ? ArrowDown
                       : ChevronsUpDown;
                 return (
-                  <TableHead key={header.id}>
+                  // Only the stamp column declares a size; the rest share what is left.
+                  <TableHead
+                    key={header.id}
+                    style={{ width: header.column.columnDef.size }}
+                  >
                     <button
                       type="button"
                       onClick={header.column.getToggleSortingHandler()}
@@ -310,19 +321,19 @@ export default function TicketsTable({
             Array.from({ length: SKELETON_ROWS }).map((_, i) => (
               <TableRow key={i}>
                 <TableCell>
-                  <Skeleton className="h-4 w-48" />
+                  <Skeleton className="size-11 rounded-full" />
                 </TableCell>
                 <TableCell>
-                  <Skeleton className="h-4 w-40" />
+                  <Skeleton className="h-4 w-32" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-4 w-48" />
                 </TableCell>
                 <TableCell>
                   <Skeleton className="h-4 w-16" />
                 </TableCell>
                 <TableCell>
                   <Skeleton className="h-4 w-20" />
-                </TableCell>
-                <TableCell>
-                  <Skeleton className="h-4 w-24" />
                 </TableCell>
               </TableRow>
             ))
@@ -337,7 +348,10 @@ export default function TicketsTable({
             </TableRow>
           ) : (
             table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id}>
+              <TableRow
+                key={row.id}
+                className="relative cursor-pointer has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:outline-ring"
+              >
                 {row.getVisibleCells().map((cell) => (
                   <TableCell key={cell.id}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}

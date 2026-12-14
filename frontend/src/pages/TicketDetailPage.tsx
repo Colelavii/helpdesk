@@ -10,6 +10,8 @@ import UpdateTicket from "@/components/UpdateTicket";
 import ErrorMessage from "@/components/ErrorMessage";
 import MessageThread from "@/components/MessageThread";
 import TicketSummary from "@/components/TicketSummary";
+import TicketQueue from "@/components/TicketQueue";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ticketQueryKey } from "@/lib/query-keys";
 
 async function fetchTicket(
@@ -40,35 +42,43 @@ export default function TicketDetailPage() {
   const notFound = axios.isAxiosError(error) && error.response?.status === 404;
 
   return (
-    <section className="mx-auto w-full max-w-5xl space-y-6">
-      <BackLink to="/tickets">Back to tickets</BackLink>
+    // Three panes on wide screens: the queue, the conversation, the controls.
+    // The queue is a shortcut, not the only way around — below xl it drops out
+    // and the back link carries navigation on its own.
+    <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[17rem_minmax(0,1fr)_18rem]">
+      <aside className="bg-card hidden self-start overflow-hidden rounded-xl border xl:sticky xl:top-6 xl:block xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto">
+        <TicketQueue currentId={Number(id)} />
+      </aside>
+
+      <div className="min-w-0 space-y-6">
+        <BackLink to="/tickets">Back to tickets</BackLink>
+
+        {isPending ? (
+          <TicketDetailSkeleton />
+        ) : isError ? (
+          <ErrorMessage>
+            {notFound
+              ? "This ticket could not be found."
+              : "Unable to load this ticket."}
+          </ErrorMessage>
+        ) : (
+          <>
+            <TicketDetail ticket={ticket} />
+            <TicketSummary ticket={ticket} />
+            <MessageThread ticket={ticket} />
+            <ReplyForm ticket={ticket} />
+          </>
+        )}
+      </div>
 
       {isPending ? (
-        <TicketDetailSkeleton />
-      ) : isError ? (
-        <ErrorMessage>
-          {notFound
-            ? "This ticket could not be found."
-            : "Unable to load this ticket."}
-        </ErrorMessage>
+        <Skeleton className="h-56 w-full" />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-3">
-          {/* Left column — subject, requester, and the conversation */}
-          <div className="space-y-6 lg:col-span-2">
-            <TicketDetail ticket={ticket} />
-
-            <TicketSummary ticket={ticket} />
-
-            <MessageThread ticket={ticket} />
-
-            <ReplyForm ticket={ticket} />
-          </div>
-
-          {/* Right column — editable controls (all dropdowns) */}
-          <div className="space-y-6">
+        ticket && (
+          <div className="space-y-6 lg:sticky lg:top-6 lg:self-start">
             <UpdateTicket ticket={ticket} />
           </div>
-        </div>
+        )
       )}
     </section>
   );

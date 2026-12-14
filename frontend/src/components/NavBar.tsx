@@ -1,8 +1,18 @@
-import { useNavigate } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { Role } from "@helpdesk/core";
 import { signOut, useSession } from "../lib/auth-client";
 import { Button } from "@/components/ui/button";
-import { TextLink } from "@/components/ui/link";
+import { cn } from "@/lib/utils";
+import ThemeMenu from "@/components/ThemeMenu";
+
+function navLinkClass({ isActive }: { isActive: boolean }) {
+  return cn(
+    "rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    isActive
+      ? "bg-secondary text-secondary-foreground font-semibold"
+      : "text-muted-foreground hover:text-foreground",
+  );
+}
 
 export default function NavBar() {
   const navigate = useNavigate();
@@ -14,30 +24,42 @@ export default function NavBar() {
   }
 
   return (
-    <nav className="flex items-center justify-between border-b bg-background px-6 py-3">
-      <div className="flex gap-4">
-        <TextLink to="/" variant="nav">
-          Dashboard
-        </TextLink>
-        <TextLink to="/tickets" variant="nav">
-          Tickets
-        </TextLink>
-        {session?.user.role === Role.admin && (
-          <TextLink to="/users" variant="nav">
-            Users
-          </TextLink>
-        )}
-      </div>
-      {session && (
-        <div className="flex items-center gap-4">
-          <span className="text-sm text-muted-foreground">
-            {session.user.name}
+    <header className="bg-background border-b">
+      <div aria-hidden className="airmail-stripe h-1.5" />
+      <nav className="flex flex-wrap items-center justify-between gap-4 px-6 py-3">
+        <div className="flex flex-wrap items-center gap-6">
+          <span className="text-lg font-extrabold tracking-tight">
+            Student support
           </span>
-          <Button variant="outline" size="sm" onClick={handleSignOut}>
-            Sign out
-          </Button>
+          <div className="flex gap-1">
+            {/* `end` so the dashboard isn't also active on every other page. */}
+            <NavLink to="/" end className={navLinkClass}>
+              Dashboard
+            </NavLink>
+            <NavLink to="/tickets" className={navLinkClass}>
+              Tickets
+            </NavLink>
+            {session?.user.role === Role.admin && (
+              <NavLink to="/users" className={navLinkClass}>
+                Users
+              </NavLink>
+            )}
+          </div>
         </div>
-      )}
-    </nav>
+        <div className="flex items-center gap-3">
+          <ThemeMenu />
+          {session && (
+            <>
+              <span className="text-muted-foreground text-sm">
+                {session.user.name}
+              </span>
+              <Button variant="outline" size="sm" onClick={handleSignOut}>
+                Sign out
+              </Button>
+            </>
+          )}
+        </div>
+      </nav>
+    </header>
   );
 }

@@ -1,13 +1,13 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/schibsted-grotesk";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
-    --font-sans: 'Inter Variable', sans-serif;
+    --font-sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,72 +49,77 @@
 }
 
 :root {
+    /* Airmail: cool envelope paper, ink, airmail blue, postmark red. Postmark
+       red is reserved for "waiting on a person", so it only ever means that. */
     --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
+    --foreground: oklch(0.24 0.03 265);
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
+    --card-foreground: oklch(0.24 0.03 265);
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --popover-foreground: oklch(0.24 0.03 265);
+    --primary: oklch(0.45 0.16 265);
+    --primary-foreground: oklch(0.99 0 0);
+    --secondary: oklch(0.94 0.025 265);
+    --secondary-foreground: oklch(0.34 0.12 265);
+    --muted: oklch(0.955 0.008 265);
+    --muted-foreground: oklch(0.48 0.03 265);
+    --accent: oklch(0.94 0.025 265);
+    --accent-foreground: oklch(0.34 0.12 265);
+    --destructive: oklch(0.5 0.17 22);
+    --border: oklch(0.9 0.015 265);
+    --input: oklch(0.88 0.015 265);
+    --ring: oklch(0.45 0.16 265);
+    --chart-1: oklch(0.45 0.16 265);
+    --chart-2: oklch(0.72 0.08 265);
+    --chart-3: oklch(0.5 0.17 22);
+    --chart-4: oklch(0.34 0.12 265);
+    --chart-5: oklch(0.24 0.03 265);
+    --radius: 0.5rem;
+    --sidebar: oklch(1 0 0);
+    --sidebar-foreground: oklch(0.24 0.03 265);
+    --sidebar-primary: oklch(0.45 0.16 265);
+    --sidebar-primary-foreground: oklch(0.99 0 0);
+    --sidebar-accent: oklch(0.94 0.025 265);
+    --sidebar-accent-foreground: oklch(0.34 0.12 265);
+    --sidebar-border: oklch(0.9 0.015 265);
+    --sidebar-ring: oklch(0.45 0.16 265);
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    color-scheme: dark;
+    /* Airmail at night: a deep ink-blue ground, with the airmail blue and
+       postmark red lifted so they hold contrast. Red keeps its one meaning. */
+    --background: oklch(0.225 0.03 265);
+    --foreground: oklch(0.94 0.01 265);
+    --card: oklch(0.225 0.03 265);
+    --card-foreground: oklch(0.94 0.01 265);
+    --popover: oklch(0.25 0.032 265);
+    --popover-foreground: oklch(0.94 0.01 265);
+    --primary: oklch(0.72 0.13 265);
+    --primary-foreground: oklch(0.2 0.05 265);
+    --secondary: oklch(0.31 0.06 265);
+    --secondary-foreground: oklch(0.9 0.05 265);
+    --muted: oklch(0.175 0.025 265);
+    --muted-foreground: oklch(0.73 0.03 265);
+    --accent: oklch(0.31 0.06 265);
+    --accent-foreground: oklch(0.9 0.05 265);
+    --destructive: oklch(0.7 0.16 22);
+    --border: oklch(1 0 0 / 11%);
+    --input: oklch(1 0 0 / 16%);
+    --ring: oklch(0.72 0.13 265);
+    --chart-1: oklch(0.72 0.13 265);
+    --chart-2: oklch(0.5 0.09 265);
+    --chart-3: oklch(0.7 0.16 22);
+    --chart-4: oklch(0.85 0.06 265);
+    --chart-5: oklch(0.94 0.01 265);
+    --sidebar: oklch(0.225 0.03 265);
+    --sidebar-foreground: oklch(0.94 0.01 265);
+    --sidebar-primary: oklch(0.72 0.13 265);
+    --sidebar-primary-foreground: oklch(0.2 0.05 265);
+    --sidebar-accent: oklch(0.31 0.06 265);
+    --sidebar-accent-foreground: oklch(0.9 0.05 265);
+    --sidebar-border: oklch(1 0 0 / 11%);
+    --sidebar-ring: oklch(0.72 0.13 265);
 }
 
 @layer base {
@@ -139,4 +144,15 @@
     -webkit-text-fill-color: var(--foreground);
     caret-color: var(--foreground);
   }
+}
+/* The airmail envelope border across the top of every page — the one piece of
+   pure decoration, and the thing that makes the app read as mail. */
+@utility airmail-stripe {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--primary) 0 14px,
+    var(--background) 14px 22px,
+    var(--destructive) 22px 36px,
+    var(--background) 36px 44px
+  );
 }

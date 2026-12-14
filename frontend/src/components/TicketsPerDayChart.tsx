@@ -99,7 +99,7 @@ export default function TicketsPerDayChart({
     >
       <div className="flex gap-3">
         <div
-          className={`flex flex-col justify-between text-xs tabular-nums text-muted-foreground ${PLOT_HEIGHT}`}
+          className={`flex flex-col justify-between text-xs text-muted-foreground ${PLOT_HEIGHT}`}
           aria-hidden="true"
         >
           <span className="-translate-y-1/2">{top}</span>
@@ -220,7 +220,7 @@ export default function TicketsPerDayChart({
                   <TableCell>
                     {labelFormatter.format(parseDay(entry.day))}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="text-right">
                     {entry.count}
                   </TableCell>
                 </TableRow>
