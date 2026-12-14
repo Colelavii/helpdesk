@@ -1,5 +1,7 @@
+import * as Sentry from "@sentry/bun";
 import type { Job } from "pg-boss";
 import { boss } from "../queue.ts";
+import { reportJobErrors } from "../report-job-errors.ts";
 import { autoResolveTicket, skipAutoResolve } from "./auto-resolve-ticket.ts";
 import { MissingAutoResolveApiKeyError } from "./resolve-ticket.ts";
 import { MissingKnowledgeBaseError } from "./knowledge-base.ts";
@@ -68,7 +70,7 @@ export async function registerAutoResolveWorker(): Promise<void> {
   await boss.work<TicketAutoResolveJob>(
     autoResolveQueue,
     workOptions,
-    handleAutoResolveJobs,
+    reportJobErrors(autoResolveQueue, handleAutoResolveJobs),
   );
 }
 
@@ -109,6 +111,7 @@ export async function scheduleTicketAutoResolve(
       `Failed to enqueue auto-resolve for ticket ${result.ticketId}`,
       error,
     );
+    Sentry.captureException(error);
     await release(result.ticketId, "the job could not be enqueued");
   }
 }
@@ -123,5 +126,6 @@ async function release(ticketId: number, why: string): Promise<void> {
       `Ticket ${ticketId} is stuck awaiting auto-resolve (${why}) and could not be handed to agents`,
       error,
     );
+    Sentry.captureException(error);
   }
 }

@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/bun";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import {
@@ -344,6 +345,7 @@ ticketsRouter.post(
       // The model call failed (rate limit, timeout, upstream outage). The draft
       // is still safe in the composer, so a plain error is enough.
       console.error("Failed to polish reply", error);
+      Sentry.captureException(error);
       res
         .status(502)
         .json({ error: "The polish service is unavailable right now." });
@@ -391,6 +393,7 @@ ticketsRouter.post(
       // The model call failed (rate limit, timeout, upstream outage) or came
       // back empty. Nothing was persisted, so the agent can simply retry.
       console.error("Failed to summarize ticket", error);
+      Sentry.captureException(error);
       res
         .status(502)
         .json({ error: "The summary service is unavailable right now." });

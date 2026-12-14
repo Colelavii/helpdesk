@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/bun";
 import { prisma } from "../prisma.ts";
 
 const defaultAiAgentEmail = "ai@helpdesk.local";
@@ -54,6 +55,7 @@ export async function aiAgentId(): Promise<string | null> {
     return cachedId;
   } catch (error) {
     console.error("Failed to look up the AI agent user", error);
+    Sentry.captureException(error);
     return null;
   }
 }

@@ -5,8 +5,8 @@
   "type": "module",
   "module": "src/index.ts",
   "scripts": {
-    "dev": "bun --watch run src/index.ts",
-    "start": "bun run src/index.ts",
+    "dev": "bun --watch --preload=./src/instrument.ts run src/index.ts",
+    "start": "bun --preload=./src/instrument.ts run src/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "test:watch": "bun test --watch",
@@ -22,6 +22,7 @@
     "@anthropic-ai/sdk": "^0.117.1",
     "@helpdesk/core": "file:../core",
     "@prisma/client": "6",
+    "@sentry/bun": "^10.73.0",
     "better-auth": "^1.6.13",
     "dompurify": "^3.4.13",
     "express": "^5.1.0",

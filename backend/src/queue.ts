@@ -1,4 +1,5 @@
 import { PgBoss } from "pg-boss";
+import * as Sentry from "@sentry/bun";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
@@ -22,6 +23,7 @@ export const boss = new PgBoss({
 // the process, so this listener is not optional.
 boss.on("error", (error) => {
   console.error("pg-boss error", error);
+  Sentry.captureException(error, { tags: { component: "pg-boss" } });
 });
 
 export async function startQueue(): Promise<void> {

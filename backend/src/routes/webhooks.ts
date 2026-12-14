@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/bun";
 import express, { Router, type Request, type Response } from "express";
 import { requireInboundSecret } from "../require-inbound-secret.ts";
 import { parseBody } from "../parse-body.ts";
@@ -83,6 +84,7 @@ async function scheduleFollowUpWork(result: IngestResult): Promise<void> {
       `Failed to enqueue classification for ticket ${result.ticketId}`,
       error,
     );
+    Sentry.captureException(error);
   });
 
   // Same reasoning, but this one handles its own failures: a new ticket is

@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
+import * as Sentry from "@sentry/bun";
 import { auth } from "./auth.ts";
 
 type Session = typeof auth.$Infer.Session;
@@ -23,6 +24,8 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     }
     req.user = result.user;
     req.session = result.session;
+    // The id alone: enough to find the account, without shipping an email address.
+    Sentry.setUser({ id: result.user.id });
     next();
   } catch (err) {
     next(err);

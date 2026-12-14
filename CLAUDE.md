@@ -18,6 +18,7 @@ Read these before making non-trivial changes; they hold decisions that aren't ye
 - **AI**: Anthropic Claude via the official `@anthropic-ai/sdk` (Haiku 4.5 for classification, Sonnet 5 for summaries and draft replies)
 - **Email**: Postmark — inbound webhook and outbound send are both implemented
 - **Background jobs**: pg-boss (PostgreSQL-backed queue, no Redis) — used for AI ticket classification, auto-resolution, and sending outbound email
+- **Error monitoring**: Sentry — `@sentry/bun` (API + workers) and `@sentry/react` (browser), two Sentry projects; inert without a DSN
 - **Deployment**: Docker
 
 ## Repo layout
@@ -135,6 +136,18 @@ Agent replies and AI auto-resolutions are emailed to the student. The write and 
 - **Env**: `POSTMARK_SERVER_TOKEN` (absent → nothing is emailed and each reply is marked not delivered; dev needs no token), `POSTMARK_MESSAGE_STREAM` (default `outbound`), `POSTMARK_FROM_EMAIL` (the verified sender; falls back to `SUPPORT_EMAIL`, then `support@example.com`), `POSTMARK_INBOUND_ADDRESS` (the Reply-To — see above), `SUPPORT_NAME`. **One address serves as the From, the AI's stored attribution, and the minted `Message-Id` domain** — if it isn't the verified signature, every send is rejected with `code 300`.
 - ~~While a Postmark account is pending approval it only accepts recipients on the From address' own domain.~~ **Resolved — the account was approved on 2026-08-31** and verified sending to an external (Gmail) recipient. Kept here because the handling is still the general case: a restriction like that arrives as an `ApiInputError`, which is recorded on the message and *completes* the job rather than burning retries. Don't add addressing workarounds for that class of rejection.
 - **Tests**: `backend/src/tickets/outbound-email.test.ts` covers send-email, the queue worker and the threading chain in **one** spec, mocking only the Postmark SDK, Prisma and pg-boss. That is not tidiness — `mock.module` is global in bun, so a spec that stubbed `send-email.ts` to test the queue would replace the module another spec was testing for real. Splitting this file will break it.
+
+## Error monitoring (Sentry)
+
+Backend and frontend report to **separate Sentry projects**. With no DSN set (`SENTRY_DSN` / `VITE_SENTRY_DSN`), both SDKs are inert, so dev and every test suite need nothing.
+
+- **The backend loads Sentry with `bun --preload=./src/instrument.ts run …`** (the `dev` and `start` scripts). Keep the `=`: `bun --preload ./x run y`, with a space, makes bun print its usage and exit 0. It has to patch express, pg and Prisma before they are imported, and importing it from `index.ts` is too late: everything imported there is already loaded by the time it runs. Any new entrypoint that should report (e.g. a separate worker process) needs the same `--preload`. `bun test` deliberately doesn't use it.
+- **PII is off by default, and is turned off explicitly** in `instrument.ts`'s `dataCollection`. This SDK's defaults *do* collect request bodies, Claude prompts/replies, DB query data and stack-frame locals, and every one of those carries student email content here. On top of that, `beforeSend`/`beforeSendTransaction` strip query strings from every URL, because the Postmark webhook authenticates with `?secret=`, and `dataCollection.urlQueryParams` only covers `query_string`, not `request.url` or span attributes. Users are identified by **id only**, on both sides (`require-auth.ts`, `ProtectedRoute.tsx`).
+- **Worker errors only reach Sentry through `reportJobErrors`** (`backend/src/report-job-errors.ts`). pg-boss catches handler throws and turns them into retries, so a failing job is invisible to Sentry's global handlers. Wrap every `boss.work` handler: the wrapper captures, tags the event with `queue`, and rethrows, so retry semantics are unchanged. It lives outside `queue.ts` because the specs `mock.module` that file wholesale. Expect one event per attempt, not per job.
+- **Swallowed errors need an explicit `Sentry.captureException`** next to the `console.error`. Any catch that logs and carries on (polish/summarize 502s, a failed enqueue, a Postmark rejection) is otherwise invisible. `console.warn` sites are expected states (no token configured, skipped job) and stay uncaptured.
+- **Express**: `Sentry.setupExpressErrorHandler(app)` is mounted after every router in `index.ts`. Express 5 forwards async throws to it, so handlers still need no try/catch.
+- **Frontend**: `src/instrument.ts` is the first import in `main.tsx`. `<Routes>` is `Sentry.withSentryReactRouterV7Routing(Routes)`, so transactions are named by route pattern, and React 19's `createRoot` error hooks plus a `Sentry.ErrorBoundary` catch render crashes. `VITE_*` values are inlined at **build** time. Source maps are not uploaded yet (`@sentry/vite-plugin` would need an auth token), so production stack traces are minified.
+- **Env**: backend `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE` (default 0, i.e. errors only); frontend `VITE_SENTRY_DSN`, `VITE_SENTRY_TRACES_SAMPLE_RATE`. See both `.env.example` files.
 
 ## Authentication
 

@@ -1,4 +1,5 @@
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import * as Sentry from "@sentry/react";
 import NavBar from "./components/NavBar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminRoute from "./components/AdminRoute";
@@ -8,6 +9,9 @@ import TicketDetailPage from "./pages/TicketDetailPage";
 import UsersPage from "./pages/UsersPage";
 import LoginPage from "./pages/LoginPage";
 import { useSession } from "./lib/auth-client";
+
+// Lets the tracing integration see the matched route pattern on each navigation.
+const SentryRoutes = Sentry.withSentryReactRouterV7Routing(Routes);
 
 function AppLayout() {
   return (
@@ -29,7 +33,7 @@ function LoginRoute() {
 
 export default function App() {
   return (
-    <Routes>
+    <SentryRoutes>
       <Route path="/login" element={<LoginRoute />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
@@ -42,6 +46,6 @@ export default function App() {
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    </SentryRoutes>
   );
 }

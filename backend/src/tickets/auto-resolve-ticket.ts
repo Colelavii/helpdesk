@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/bun";
 import { TicketStatus } from "@helpdesk/core";
 import { prisma } from "../prisma.ts";
 import {
@@ -236,5 +237,6 @@ async function releaseClaim(
       `Failed to release the auto-resolve claim on ticket ${ticketId}`,
       error,
     );
+    Sentry.captureException(error);
   }
 }

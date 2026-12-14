@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import type { OnChangeFn, PaginationState, SortingState } from "@tanstack/react-table";
+import type {
+  OnChangeFn,
+  PaginationState,
+  SortingState,
+} from "@tanstack/react-table";
 import axios from "axios";
 import type { Ticket, TicketsQuery } from "@helpdesk/core";
 import { useDebounce } from "@/hooks/use-debounce";

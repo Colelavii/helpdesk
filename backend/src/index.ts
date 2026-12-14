@@ -1,4 +1,5 @@
 import express, { type Request, type Response } from "express";
+import * as Sentry from "@sentry/bun";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./auth.ts";
 import { requireAuth } from "./require-auth.ts";
@@ -36,6 +37,10 @@ app.get("/api/me", requireAuth, (req: Request, res: Response) => {
 app.use("/api/users", usersRouter);
 app.use("/api/tickets", ticketsRouter);
 
+// After every router, so it sees what they throw. Express 5 forwards rejected
+// async handlers here on its own; Express still answers with its default 500.
+Sentry.setupExpressErrorHandler(app);
+
 // The API serves regardless of the queue's health: the background jobs are an
 // enhancement, and an inbound email is still stored (and answerable) without
 // them. Failing to boot over it would take the whole helpdesk down with the AI.
@@ -49,6 +54,7 @@ try {
     "Job queue unavailable — inbound tickets will not be auto-classified or auto-resolved, and replies will not be emailed",
     error,
   );
+  Sentry.captureException(error);
 }
 
 const server = app.listen(port, () => {
@@ -59,6 +65,8 @@ const server = app.listen(port, () => {
 async function shutdown(): Promise<void> {
   server.close();
   await stopQueue();
+  // Events are sent in the background; exiting without this drops any still queued.
+  await Sentry.close(2000);
   process.exit(0);
 }
 

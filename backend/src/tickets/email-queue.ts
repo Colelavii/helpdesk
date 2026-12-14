@@ -1,5 +1,7 @@
+import * as Sentry from "@sentry/bun";
 import type { Job } from "pg-boss";
 import { boss } from "../queue.ts";
+import { reportJobErrors } from "../report-job-errors.ts";
 import { prisma } from "../prisma.ts";
 import {
   MissingPostmarkTokenError,
@@ -127,6 +129,7 @@ export async function handleEmailSendJobs(
           `Postmark rejected message ${message.id} (code ${error.code})`,
           error.message,
         );
+        Sentry.captureException(error);
         await recordDeliveryFailure(
           message.id,
           `Postmark rejected this reply: ${error.message}`,
@@ -151,7 +154,7 @@ export async function registerEmailSendWorker(): Promise<void> {
   await boss.work<EmailSendJob>(
     emailSendQueue,
     workOptions,
-    handleEmailSendJobs,
+    reportJobErrors(emailSendQueue, handleEmailSendJobs),
   );
 }
 
@@ -166,6 +169,7 @@ export async function enqueueEmailSend(messageRowId: number): Promise<void> {
     await boss.send(emailSendQueue, { messageRowId } satisfies EmailSendJob);
   } catch (error) {
     console.error(`Failed to enqueue email send for message ${messageRowId}`, error);
+    Sentry.captureException(error);
     await recordDeliveryFailure(
       messageRowId,
       "This reply could not be queued for sending.",
@@ -189,5 +193,6 @@ async function recordDeliveryFailure(
       `Could not record the delivery failure on message ${messageRowId}`,
       error,
     );
+    Sentry.captureException(error);
   }
 }

@@ -1,5 +1,6 @@
 import type { Job } from "pg-boss";
 import { boss } from "../queue.ts";
+import { reportJobErrors } from "../report-job-errors.ts";
 import { autoClassifyTicket } from "./auto-classify-ticket.ts";
 import { MissingClassificationApiKeyError } from "./classify-ticket.ts";
 import type { IngestResult } from "./ingest-inbound-email.ts";
@@ -61,7 +62,7 @@ export async function registerClassificationWorker(): Promise<void> {
   await boss.work<TicketClassificationJob>(
     classificationQueue,
     workOptions,
-    handleClassificationJobs,
+    reportJobErrors(classificationQueue, handleClassificationJobs),
   );
 }
 
