@@ -1,0 +1,17 @@
+# Keep secrets, host-built artefacts and Windows-native binaries out of the build
+# context — the image installs and generates its own for Linux.
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/dist
+**/*.tsbuildinfo
+backend/src/generated
+.git
+.claude
+.agents
+.auth
+e2e
+playwright-report
+test-results
+**/*.log

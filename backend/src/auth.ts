@@ -16,6 +16,15 @@ if (trustedOrigins.length === 0) {
 
 const isProduction = process.env.NODE_ENV === "production";
 
+// Which request header carries the real client IP depends on the proxy in front
+// of us, and rate limiting is keyed on it. Better Auth defaults to
+// x-forwarded-for; Railway documents x-real-ip instead. Read the wrong one and
+// every client either shares one bucket or can pick its own by forging it.
+const clientIpHeaders = (process.env.CLIENT_IP_HEADERS ?? "")
+  .split(",")
+  .map((header) => header.trim().toLowerCase())
+  .filter(Boolean);
+
 export const auth = betterAuth({
   basePath: "/api/auth",
   database: prismaAdapter(prisma, { provider: "postgresql" }),
@@ -60,5 +69,8 @@ export const auth = betterAuth({
       "/sign-in/email": { window: 60, max: 5 },
     },
   },
+  ...(clientIpHeaders.length > 0 && {
+    advanced: { ipAddress: { ipAddressHeaders: clientIpHeaders } },
+  }),
   trustedOrigins,
 });

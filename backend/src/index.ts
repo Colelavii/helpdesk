@@ -10,6 +10,7 @@ import { startQueue, stopQueue } from "./queue.ts";
 import { registerClassificationWorker } from "./tickets/classification-queue.ts";
 import { registerAutoResolveWorker } from "./tickets/auto-resolve-queue.ts";
 import { registerEmailSendWorker } from "./tickets/email-queue.ts";
+import { serveFrontend } from "./serve-frontend.ts";
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
@@ -36,6 +37,8 @@ app.get("/api/me", requireAuth, (req: Request, res: Response) => {
 
 app.use("/api/users", usersRouter);
 app.use("/api/tickets", ticketsRouter);
+
+serveFrontend(app);
 
 // After every router, so it sees what they throw. Express 5 forwards rejected
 // async handlers here on its own; Express still answers with its default 500.

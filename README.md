@@ -119,6 +119,39 @@ It answers `200` with `{ ticketId, status }` — `created`, `threaded` (matched 
 
 Inbound attachments are currently discarded, outbound mail carries none, and every inbound email becomes a ticket — spam filtering is not wired up.
 
+## Deploying to Railway
+
+The app deploys as **one service**: the root `Dockerfile` builds the frontend, and the API serves it from the same origin. `railway.json` configures the rest. It sets the Dockerfile builder, runs migrations and the AI-agent seed as a pre-deploy step, and health-checks `/api/health`.
+
+1. **Commit the lockfiles.** `bun.lock` in `backend/`, `frontend/` and `core/` is now tracked, and the image installs with `--frozen-lockfile`.
+2. **Create a Railway project** and add a **PostgreSQL** database.
+3. **Add a service from this repo.** Leave the root directory at the repo root. Railway picks up the `Dockerfile` and `railway.json`.
+4. **Generate a public domain** for the service (Settings → Networking). Use it in the URLs below.
+5. **Set the service variables:**
+
+   | Variable | Value |
+   | --- | --- |
+   | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (reference variable) |
+   | `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
+   | `BETTER_AUTH_URL` | `https://<your-domain>` |
+   | `TRUSTED_ORIGINS` | `https://<your-domain>` |
+   | `CLIENT_IP_HEADERS` | `x-real-ip`. Railway's client-IP header. Auth rate limiting is keyed on it. |
+   | `INBOUND_EMAIL_SECRET` | `openssl rand -hex 24` |
+   | `ANTHROPIC_API_KEY` | your key |
+   | `POSTMARK_SERVER_TOKEN`, `POSTMARK_FROM_EMAIL`, `POSTMARK_INBOUND_ADDRESS`, `SUPPORT_NAME` | as in `backend/.env.example` |
+   | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | the first admin account (see step 7) |
+   | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `40`. This gives in-flight jobs time to finish on redeploy. The default, 0, kills the process immediately. |
+   | `SENTRY_DSN`, `VITE_SENTRY_DSN` | optional. `VITE_*` values are baked in at build time, so changing one needs a rebuild. |
+
+   Leave `PORT` unset. Railway provides it.
+6. **Deploy.** The pre-deploy step runs `prisma migrate deploy` and `db:seed:ai` before each release goes live.
+7. **Create the admin once.** Run `bun run db:seed` in the service's shell (`railway ssh`, or the dashboard). It's idempotent. Afterwards you can remove `ADMIN_PASSWORD` from the variables.
+8. **Point Postmark's inbound webhook** at `https://postmark:<INBOUND_EMAIL_SECRET>@<your-domain>/api/webhooks/postmark/inbound`.
+
+Keep the service at **one replica**. The background workers run inside the API process, so extra replicas would compete for jobs.
+
+Build and run the image locally the same way: `docker build -t helpdesk .`
+
 ## Scripts
 
 Backend (`backend/`):

@@ -19,7 +19,7 @@ Read these before making non-trivial changes; they hold decisions that aren't ye
 - **Email**: Postmark — inbound webhook and outbound send are both implemented
 - **Background jobs**: pg-boss (PostgreSQL-backed queue, no Redis) — used for AI ticket classification, auto-resolution, and sending outbound email
 - **Error monitoring**: Sentry — `@sentry/bun` (API + workers) and `@sentry/react` (browser), two Sentry projects; inert without a DSN
-- **Deployment**: Docker
+- **Deployment**: Docker, on Railway. See "Deployment (Railway)" below.
 
 ## Repo layout
 
@@ -160,7 +160,7 @@ Better Auth (email/password only), configured in `backend/src/auth.ts` with the 
 - **Protecting backend routes**: use `requireAuth` from `backend/src/require-auth.ts`; it resolves the session cookie and sets `req.user` / `req.session` (typed via module augmentation). For admin-only routes, chain `requireAdmin` from `backend/src/require-admin.ts` *after* `requireAuth` (e.g. `app.get("/api/users", requireAuth, requireAdmin, handler)`) — it checks `req.user.role === "admin"` and 403s otherwise. It is authorization only and assumes `requireAuth` already populated `req.user`.
 - **Frontend client**: `frontend/src/lib/auth-client.ts` exports `signIn`, `signOut`, `useSession` from `createAuthClient()` — deliberately no `baseURL`, since the Vite proxy maps the default `/api/auth` basePath to the backend. It declares `role` via the `inferAdditionalFields` client plugin (the backend's auth type can't be imported across packages) — keep that declaration in sync with `user.additionalFields` in `backend/src/auth.ts`.
 - **Frontend route guards**: `frontend/src/components/ProtectedRoute.tsx` (session required → else `/login`) and, nested inside it, `frontend/src/components/AdminRoute.tsx` (`role === "admin"` → else `/`). These are client-side UX only — any admin-only API still needs server-side enforcement.
-- **Rate limiting** (`rateLimit` in `auth.ts`): enabled only when `NODE_ENV === "production"` (off in dev/test so iteration and e2e aren't throttled). Global 100 req/60s across auth routes; credential sign-in (`/sign-in/email`) is tightened to 5/60s. Better Auth keys limits by client IP from the `x-forwarded-for` header — so in production the reverse proxy **must** set/forward it, or all clients share one bucket and per-client throttling won't work. Verified: in production the 6th sign-in returns 429; in dev it never does.
+- **Rate limiting** (`rateLimit` in `auth.ts`): enabled only when `NODE_ENV === "production"` (off in dev/test so iteration and e2e aren't throttled). Global 100 req/60s across auth routes; credential sign-in (`/sign-in/email`) is tightened to 5/60s. Better Auth keys limits by client IP, read from `CLIENT_IP_HEADERS` (default: Better Auth's own `x-forwarded-for`). It must name a header the reverse proxy actually sets, or all clients share one bucket and per-client throttling won't work. **On Railway it is `x-real-ip`**, the header Railway documents. Railway says nothing about `X-Forwarded-For`. Verified: in production the 6th sign-in returns 429; in dev it never does.
 - **Required env vars** (see `backend/.env.example`): `BETTER_AUTH_SECRET` (min 32 chars), `BETTER_AUTH_URL`, and `TRUSTED_ORIGINS` (comma-separated browser origins; the server throws on startup if unset).
 
 ## Running locally
@@ -179,6 +179,17 @@ Frontend (`frontend/`):
 - `bun run dev` — Vite dev server (HMR) on `http://localhost:5173`
 - `bun run build` — type-check then build
 - `bun run typecheck` — type-check only
+
+## Deployment (Railway)
+
+One service, one image. The root `Dockerfile` builds the SPA and runs the API, which also serves `frontend/dist` in production (`backend/src/serve-frontend.ts`, active only under `NODE_ENV=production`). Keep it same-origin. Two Railway services would put the frontend and API on different `*.up.railway.app` hosts. `up.railway.app` is on the Public Suffix List, so the session cookie would become cross-site. `railway.json` holds the build, the pre-deploy step (`db:deploy` + `db:seed:ai`) and the `/api/health` healthcheck. The README has the step-by-step setup.
+
+- **`bun.lock` is tracked, and the image installs with `--frozen-lockfile`.** A `package.json` change without the matching lockfile fails the build. That's the intent: it stops prod from resolving dependency versions nobody tested.
+- **`core` is copied whole before any `bun install`** in the Dockerfile. Bun resolves `file:../core` at install time, and a `core/` holding only `package.json` leaves `@helpdesk/core` with no source (`TS2307` in the frontend build).
+- **The Prisma client is generated inside the image** (Linux engine, needs `openssl`), never copied from a Windows checkout. `.dockerignore` excludes `backend/src/generated` for that reason.
+- **Replicas must stay at 1**, and deploy overlap must stay 0. The pg-boss workers live in the API process, so a second replica or an overlapping old deploy is another consumer. During a deploy, that consumer is running the previous code. It's the orphaned-process problem from "Background jobs" again.
+- **Set `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=40`.** Railway's default is 0, so `SIGKILL` follows `SIGTERM` immediately and cuts off `stopQueue()`'s 30 s graceful drain.
+- **Railway's config-as-code (`railway.json`) is marked deprecated**: "existing files keep working for legacy services until 2027-01-01". If it stops being honoured, set the same values in the dashboard: Dockerfile builder, pre-deploy command, healthcheck path.
 
 ## Testing (e2e)
 
